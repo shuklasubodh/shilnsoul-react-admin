@@ -48,6 +48,9 @@ const ProductList = () => (
       <ReferenceInput key="category" source="category_id" reference="categories" label="Category" alwaysOn>
         <SelectInput optionText="name" label="Category" />
       </ReferenceInput>,
+      <SelectInput key="status" source="catalogue_status" label="Status" alwaysOn
+        choices={[{ id: 'active', name: 'Active' }, { id: 'inactive', name: 'Inactive' }, { id: 'deleted', name: 'Deleted' }]}
+        emptyText="All statuses" />,
     ]}
     sort={{ field: 'id', order: 'ASC' }}
   >
@@ -58,13 +61,18 @@ const ProductList = () => (
         <NumberField source="stock_quantity" label="Stock" />
         <SelectField source="variant_type" label="Options" choices={VARIANT_TYPE_CHOICES} />
         <FunctionField label="Latest" render={(record) => record.latest === 'T' ? 'Yes' : 'No'} />
-        <FunctionField label="Status" render={(record) => record.is_active ? 'Active' : 'Inactive'} />
-        <WrapperField label="Actions"><EditButton label="Edit" /><DeleteButton label="Delete" mutationMode="pessimistic" /></WrapperField>
+        <FunctionField label="Status" render={(record) => record.deleted_at ? 'Deleted' : record.is_active ? 'Active' : 'Inactive'} />
+        <WrapperField label="Actions"><ProductRowActions /></WrapperField>
       </Datagrid>
       <ScopePanel />
     </Box>
   </List>
 )
+
+const ProductRowActions = () => {
+  const record = useRecordContext()
+  return record?.deleted_at ? <Typography color="text.secondary">Deleted</Typography> : <><EditButton label="Edit" /><DeleteButton label="Delete" mutationMode="pessimistic" /></>
+}
 
 const ProductEditToolbar = () => {
   const navigate = useNavigate()
@@ -93,7 +101,7 @@ const ProductForm = ({ toolbar, relatedRef, onSubmit }) => (
       <SelectInput source="latest" label="Latest product" choices={LATEST_CHOICES} defaultValue="F" fullWidth />
       <SelectInput source="variant_type" label="Catalogue options" choices={VARIANT_TYPE_CHOICES} defaultValue="NONE" validate={required()} helperText="Controls whether customers choose color, size, both, or neither." fullWidth />
       <BooleanInput source="optimize_for_mobile" label="Optimize product images for mobile (required)" defaultValue validate={(value) => value === true ? undefined : 'Mobile image optimization is required'} />
-      <BooleanInput source="is_active" defaultValue />
+      <BooleanInput source="is_active" label="Active" defaultValue helperText="Inactive products remain visible to admins and are hidden from customers." />
     </Box>
     <FormDataConsumer>
       {({ formData }) => (
@@ -134,7 +142,7 @@ const ProductShow = () => (
       {(record.images?.length ? record.images : record.image_url ? [record.image_url] : []).map((url) => <ImageListItem key={url}><img src={url} alt={record.name} loading="lazy" /></ImageListItem>)}
     </ImageList>} /><TextField source="name" />
     <TextField source="slug" /><TextField source="sku" /><ReferenceField source="category_id" reference="categories" /><TextField source="description" label="Supplier Name" /><TextField source="place" label="Place" /><TextField source="dimension" label="Dimension" />
-    <SelectField source="variant_type" label="Catalogue options" choices={VARIANT_TYPE_CHOICES} /><ProductRelatedFields /><NumberField source="price" /><NumberField source="stock_quantity" /><TextField source="latest" label="Latest" /><BooleanField source="is_active" />
+    <SelectField source="variant_type" label="Catalogue options" choices={VARIANT_TYPE_CHOICES} /><ProductRelatedFields /><NumberField source="price" /><NumberField source="stock_quantity" /><TextField source="latest" label="Latest" /><BooleanField source="is_active" /><FunctionField label="Status" render={(record) => record.deleted_at ? 'Deleted' : record.is_active ? 'Active' : 'Inactive'} />
   </SimpleShowLayout></Show>
 )
 

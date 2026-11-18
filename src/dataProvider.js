@@ -5,6 +5,16 @@ import { getAdminToken } from './session'
 
 const httpClient = (url, options = {}) =>
   {
+    const requestUrl = new URL(url, window.location.origin)
+    if ((!options.method || options.method === 'GET')
+      && /\/admin\/(products|categories)\/?$/.test(requestUrl.pathname)) {
+      const filter = JSON.parse(requestUrl.searchParams.get('filter') || '{}')
+      // Older admin APIs default to active-only when this key is absent.
+      // Null explicitly requests all statuses; preserve deliberate status filters.
+      if (!Object.hasOwn(filter, 'is_active')) filter.is_active = null
+      requestUrl.searchParams.set('filter', JSON.stringify(filter))
+      url = requestUrl.toString()
+    }
     const headers = new Headers(options.headers)
     headers.set('Accept', 'application/json')
     const token = getAdminToken()
