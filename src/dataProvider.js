@@ -2,6 +2,7 @@ import simpleRestProvider from 'ra-data-simple-rest'
 import { fetchUtils, HttpError } from 'react-admin'
 import { API_URL } from './apiUrl'
 import { getAdminToken } from './session'
+import { prepareUserUpdate } from './userUpdate.js'
 
 const httpClient = (url, options = {}) =>
   {
@@ -54,10 +55,7 @@ const normalizeResponse = (resource, response) => ({
 const prepareData = (_resource, data) => data
 const prepareUpdateData = (resource, data, previousData) => {
   if (resource !== 'users') return prepareData(resource, data)
-  return Object.fromEntries(Object.entries(data).filter(([key, value]) => {
-    if (key === 'password_hash') return typeof value === 'string' && value.length > 0
-    return value !== previousData?.[key]
-  }))
+  return prepareUserUpdate(data, previousData)
 }
 
 export const dataProvider = {
