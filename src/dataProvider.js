@@ -52,6 +52,13 @@ const normalizeResponse = (resource, response) => ({
     : normalizeRecord(resource, response.data),
 })
 const prepareData = (_resource, data) => data
+const prepareUpdateData = (resource, data, previousData) => {
+  if (resource !== 'users') return prepareData(resource, data)
+  return Object.fromEntries(Object.entries(data).filter(([key, value]) => {
+    if (key === 'password_hash') return typeof value === 'string' && value.length > 0
+    return value !== previousData?.[key]
+  }))
+}
 
 export const dataProvider = {
   ...restProvider,
@@ -63,7 +70,7 @@ export const dataProvider = {
     ...response,
     data: normalizeRecord(resource, unwrapRecord(resource, response)),
   })),
-  update: (resource, params) => providerFor(resource).update(resource, { ...params, data: prepareData(resource, params.data) }).then((response) => ({
+  update: (resource, params) => providerFor(resource).update(resource, { ...params, data: prepareUpdateData(resource, params.data, params.previousData) }).then((response) => ({
     ...response,
     data: normalizeRecord(resource, unwrapRecord(resource, response)),
   })),
